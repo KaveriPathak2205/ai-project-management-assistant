@@ -1,0 +1,23 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local data created by the app (never publish these)
+data/app.db
+data/uploads/
+data/chroma/
+data/extracted/
+data/eval/last_results.json
+*.db
+
+# Node / n8n
+node_modules/
+
+# Editor and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

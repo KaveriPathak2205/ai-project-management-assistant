@@ -1,0 +1,256 @@
+{
+  "id": "pm17342369",
+  "name": "PM Assistant - New document",
+  "nodes": [
+    {
+      "id": "c7a1827b-7106-40af-998e-c58b6a136263",
+      "name": "New file in folder",
+      "type": "n8n-nodes-base.localFileTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        100
+      ],
+      "parameters": {
+        "triggerOn": "folder",
+        "path": "C:/Users/YOUR_NAME/Documents/pm-inbox",
+        "events": [
+          "add"
+        ],
+        "options": {
+          "awaitWriteFinish": true
+        }
+      }
+    },
+    {
+      "id": "7c716e50-1e33-43f5-ba94-4663cbf5fcd4",
+      "name": "Is an .xlsx file?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        260,
+        100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "f0e715e3-a5db-4b25-8662-5750ab96ab8a",
+              "leftValue": "={{ $json.path }}",
+              "rightValue": ".xlsx",
+              "operator": {
+                "type": "string",
+                "operation": "endsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "67b2e73a-b557-47d5-8f36-22fb544757f5",
+      "name": "Settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Change these values if your API or project number is different.\n// days: how far ahead to look for deadlines (use 7 in real use; 14 shows data for the sample project).\nreturn [{ json: { baseUrl: \"http://127.0.0.1:8000\", projectId: 1, days: 14 } }];"
+      }
+    },
+    {
+      "id": "fca1ae51-6ebc-4461-81b4-834977236c37",
+      "name": "Read file",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        780,
+        0
+      ],
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "={{ $('Is an .xlsx file?').item.json.path }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "9f4dcb4b-2757-4608-bb99-bbfc454b0dd6",
+      "name": "Upload to API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1040,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').item.json.baseUrl }}/projects/{{ $('Settings').item.json.projectId }}/documents",
+        "options": {
+          "timeout": 60000
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "61d67f63-d3fa-43fc-b8c1-b40abad3ae4e",
+      "name": "Update search index",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1300,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').item.json.baseUrl }}/projects/{{ $('Settings').item.json.projectId }}/reindex",
+        "options": {
+          "timeout": 300000
+        }
+      }
+    },
+    {
+      "id": "935c1866-7320-4e27-ba0c-23e18fcfa3f7",
+      "name": "Create draft report",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1560,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').item.json.baseUrl }}/projects/{{ $('Settings').item.json.projectId }}/reports",
+        "options": {
+          "timeout": 60000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"kind\": \"on_demand\", \"use_ai\": false}"
+      }
+    },
+    {
+      "id": "c9dc35ed-9d7b-4a0a-989f-ccc4d32e75da",
+      "name": "Ignored (not xlsx)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        520,
+        220
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "d00e37c6-25ad-4dec-966f-04bba4cc5805",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -140
+      ],
+      "parameters": {
+        "content": "Change the folder path in the first node to a real folder on your computer (use forward slashes). Activate the workflow, then drop an .xlsx schedule into that folder.",
+        "height": 140,
+        "width": 360
+      }
+    }
+  ],
+  "connections": {
+    "New file in folder": {
+      "main": [
+        [
+          {
+            "node": "Is an .xlsx file?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is an .xlsx file?": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ignored (not xlsx)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read file": {
+      "main": [
+        [
+          {
+            "node": "Upload to API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload to API": {
+      "main": [
+        [
+          {
+            "node": "Update search index",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update search index": {
+      "main": [
+        [
+          {
+            "node": "Create draft report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

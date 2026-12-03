@@ -1,0 +1,138 @@
+{
+  "id": "pm38506935",
+  "name": "PM Assistant - Weekly summary",
+  "nodes": [
+    {
+      "id": "cb8625ee-6741-4f56-94e9-cf42119d18b6",
+      "name": "Run now (manual)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "014d501c-0349-4109-b68a-cc94aa0bf584",
+      "name": "Every Monday 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f8d7380e-b86c-43fe-a74a-dc1fb5263711",
+      "name": "Settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Change these values if your API or project number is different.\n// days: how far ahead to look for deadlines (use 7 in real use; 14 shows data for the sample project).\nreturn [{ json: { baseUrl: \"http://127.0.0.1:8000\", projectId: 1, days: 14 } }];"
+      }
+    },
+    {
+      "id": "d430c6b3-ac98-4c58-839a-e0146ace09e6",
+      "name": "Create draft report",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.baseUrl }}/projects/{{ $json.projectId }}/reports",
+        "options": {
+          "timeout": 300000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"kind\": \"weekly\", \"use_ai\": true}"
+      }
+    },
+    {
+      "id": "8b8051f7-142b-4199-bab6-706d3d454b8e",
+      "name": "Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        100
+      ],
+      "parameters": {
+        "jsCode": "const r = $json;\nconst warn = (r.warnings || []).join(\" \");\nreturn [{ json: { message: `Draft report #${r.id} created (status: ${r.status}). Review and approve it in the dashboard. ${warn}`.trim(),\n                  report: r.markdown } }];"
+      }
+    }
+  ],
+  "connections": {
+    "Run now (manual)": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every Monday 08:00": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Create draft report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create draft report": {
+      "main": [
+        [
+          {
+            "node": "Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

@@ -1,0 +1,192 @@
+{
+  "id": "pm55078796",
+  "name": "PM Assistant - Deadline reminder",
+  "nodes": [
+    {
+      "id": "a428031b-1ec9-47f3-82b3-fa62c69c679b",
+      "name": "Run now (manual)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "36bab203-e677-4669-9513-c3fd000bbeb5",
+      "name": "Every day 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "05162378-3fe8-4745-a2f3-d8e773b952fd",
+      "name": "Settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Change these values if your API or project number is different.\n// days: how far ahead to look for deadlines (use 7 in real use; 14 shows data for the sample project).\nreturn [{ json: { baseUrl: \"http://127.0.0.1:8000\", projectId: 1, days: 14 } }];"
+      }
+    },
+    {
+      "id": "344e76be-58b7-4ceb-9fa1-ce37d8c3bcb6",
+      "name": "Get deadlines",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.baseUrl }}/projects/{{ $json.projectId }}/deadlines?days={{ $json.days }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "3ca8fe74-488e-4bfc-b9ea-59f1fb32fe93",
+      "name": "Any deadlines?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        780,
+        100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "4181ecff-8a8b-4e9d-85c4-d78a1a9fc2f6",
+              "leftValue": "={{ $json.count }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "3dc08a8e-986e-453a-babe-b9b881446fad",
+      "name": "Build reminder",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const items = $json.items;\nconst lines = items.map(i => `- ${i.planned_finish} (${i.days_left} days): ${i.activity}, owner ${i.owner || \"not stated\"}`);\nreturn [{ json: { subject: `${items.length} deadline(s) in the next ${$json.days} days`, message: lines.join(\"\\n\") } }];"
+      }
+    },
+    {
+      "id": "3e6566a5-5956-46cf-8885-03872be5078a",
+      "name": "Nothing to send",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        200
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Run now (manual)": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every day 08:00": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Get deadlines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get deadlines": {
+      "main": [
+        [
+          {
+            "node": "Any deadlines?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any deadlines?": {
+      "main": [
+        [
+          {
+            "node": "Build reminder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nothing to send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

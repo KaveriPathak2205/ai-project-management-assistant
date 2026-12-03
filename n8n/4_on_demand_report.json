@@ -1,0 +1,111 @@
+{
+  "id": "pm40701906",
+  "name": "PM Assistant - On-demand report",
+  "nodes": [
+    {
+      "id": "2636efa5-7047-4c4f-8bf9-d3896f7139f6",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "pm-report",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "59d728bf-db1f-4494-94bb-02291c5dc643"
+    },
+    {
+      "id": "cf94880f-106c-426b-b2bb-5a6b7802eece",
+      "name": "Settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Change these values if your API or project number is different.\n// days: how far ahead to look for deadlines (use 7 in real use; 14 shows data for the sample project).\nreturn [{ json: { baseUrl: \"http://127.0.0.1:8000\", projectId: 1, days: 14 } }];"
+      }
+    },
+    {
+      "id": "f6d8bbe3-f202-4eca-8645-4a7226ea2d99",
+      "name": "Create draft report",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.baseUrl }}/projects/{{ $json.projectId }}/reports",
+        "options": {
+          "timeout": 60000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"kind\": \"on_demand\", \"use_ai\": false}"
+      }
+    },
+    {
+      "id": "b61dee60-5624-45ca-8fe0-8683839a20f6",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        780,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Create draft report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create draft report": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
