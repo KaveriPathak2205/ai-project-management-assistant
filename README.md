@@ -44,7 +44,7 @@ Three rules the design follows:
 
 A free hosted version shows the dashboard on sample data: risks, KPIs, milestones and report previews.
 Questions to the documents and AI-written summaries need a local AI model, so they are switched off there.
-See `DEPLOY.md`. Live demo: *(add your link here after deploying)*
+See `DEPLOY.md`. Live demo: *[(add your link here after deploying)](https://ai-project-management-assistant2212.streamlit.app/)*
 
 ## Run
 
