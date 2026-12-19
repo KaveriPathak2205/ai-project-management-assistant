@@ -34,11 +34,17 @@ Three rules the design follows:
    ```
    python -m venv .venv
    .venv\Scripts\activate
-   pip install -r requirements.txt
+   pip install -r requirements-local.txt
    ollama pull qwen3:4b
    ollama pull nomic-embed-text
    ```
 3. Check everything: `python -m pytest -q` (all tests should pass, no Ollama needed).
+
+## Hosted demo
+
+A free hosted version shows the dashboard on sample data: risks, KPIs, milestones and report previews.
+Questions to the documents and AI-written summaries need a local AI model, so they are switched off there.
+See `DEPLOY.md`. Live demo: *(add your link here after deploying)*
 
 ## Run
 

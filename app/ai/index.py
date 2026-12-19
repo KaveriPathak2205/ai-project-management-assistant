@@ -2,9 +2,6 @@
 import re
 from functools import lru_cache
 
-import chromadb
-from chromadb.config import Settings
-
 from app import config
 from app.models import Activity
 
@@ -30,6 +27,8 @@ class OllamaEmbedder:
 
 @lru_cache(maxsize=8)
 def _client(path: str):
+    import chromadb
+    from chromadb.config import Settings
     # Telemetry is switched off so that nothing about your documents leaves the laptop.
     return chromadb.PersistentClient(path=path, settings=Settings(anonymized_telemetry=False))
 

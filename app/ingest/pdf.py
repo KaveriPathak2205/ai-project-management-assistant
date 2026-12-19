@@ -1,11 +1,10 @@
 """Reads text from PDF files, page by page."""
-import pymupdf
-
 MIN_TEXT_CHARS = 30   # fewer characters than this usually means a scanned image
 
 
 def read_pdf(path: str) -> list[dict]:
     """Returns [{'page': 1, 'text': '...'}, ...] with 1-based page numbers."""
+    import pymupdf
     with pymupdf.open(path) as doc:
         if doc.needs_pass:
             raise ValueError("The PDF is password protected")
